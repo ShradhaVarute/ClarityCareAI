@@ -203,3 +203,47 @@ FEATURE_BOUNDS = {
         'Histology': (1.0, 2.0),
     },
 }
+
+
+INTEGER_FEATURES = {
+    "heart_disease": {
+        "sex", "cp", "fbs", "restecg", "exang", "slope", "ca", "thal"
+    },
+    "diabetes": {"pregnancies"},
+    "kidney_disease": {
+        "al", "su", "rbc_normal", "pc_normal", "pcc_present",
+        "ba_present", "htn_yes", "dm_no", "dm_yes", "cad_yes",
+        "appet_poor", "pe_yes", "ane_yes"
+    },
+    "liver_disease": {"Gender_Male"},
+    "stroke": {
+        "hypertension", "heart_disease", "gender_Male", "gender_Other",
+        "ever_married_Yes", "work_type_Never_worked",
+        "work_type_Private", "work_type_Self-employed",
+        "work_type_children", "Residence_type_Urban",
+        "smoking_status_formerly smoked",
+        "smoking_status_never smoked", "smoking_status_smokes"
+    },
+    "lung_cancer": {
+        "GENDER_Male", "SMOKING_YES", "YELLOW_FINGERS_YES",
+        "ANXIETY_YES", "PEER_PRESSURE_YES", "CHRONIC DISEASE_YES",
+        "FATIGUE _YES", "ALLERGY _YES", "WHEEZING_YES",
+        "ALCOHOL CONSUMING_YES", "COUGHING_YES",
+        "SHORTNESS OF BREATH_YES", "SWALLOWING DIFFICULTY_YES",
+        "CHEST PAIN_YES"
+    },
+    "thyroid": {
+        "sex_M", "on_thyroxine_t", "query_on_thyroxine_t",
+        "on_antithyroid_medication_t", "sick_t", "pregnant_t",
+        "thyroid_surgery_t", "I131_treatment_t", "query_hypothyroid_t",
+        "query_hyperthyroid_t", "lithium_t", "goitre_t", "tumor_t",
+        "hypopituitary_t", "psych_t", "referral_source_SVHC",
+        "referral_source_SVHD", "referral_source_SVI",
+        "referral_source_other"
+    },
+    "hepatitis": {
+        "Sex", "Steroid", "Antivirals", "Fatigue", "Malaise",
+        "Anorexia", "Liver Big", "Liver Firm", "Spleen Palpable",
+        "Spiders", "Ascites", "Varices", "Histology"
+    }
+}

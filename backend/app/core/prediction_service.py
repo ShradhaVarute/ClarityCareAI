@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from functools import lru_cache
 from app.core.model_registry import get_model_paths
-from app.core.feature_bounds import FEATURE_BOUNDS
+from app.core.feature_bounds import FEATURE_BOUNDS, INTEGER_FEATURES
 
 
 @lru_cache(maxsize=None)
@@ -28,16 +28,36 @@ def run_prediction(disease_name: str, input_features: dict) -> dict:
 
     bounds = FEATURE_BOUNDS.get(disease_name, {})
     out_of_range = []
+
     for feature, (low, high) in bounds.items():
         value = input_features.get(feature)
-        if value is not None:
-            try:
-                numeric_value = float(value)
-            except (TypeError, ValueError):
-                out_of_range.append(f"{feature} must be a number (got {value!r})")
-                continue
-            if not (low <= numeric_value <= high):
-                out_of_range.append(f"{feature} must be between {low} and {high} (got {value})")
+
+        if value is None:
+            out_of_range.append(f"{feature} must not be null")
+            continue
+
+        try:
+            numeric_value = float(value)
+        except (TypeError, ValueError):
+            out_of_range.append(f"{feature} must be a number (got {value!r})")
+            continue
+
+        if not np.isfinite(numeric_value):
+            out_of_range.append(f"{feature} must be a finite number (got {value!r})")
+            continue
+
+        if not (low <= numeric_value <= high):
+            out_of_range.append(
+                f"{feature} must be between {low} and {high} (got {value})"
+            )
+        elif (
+            feature in INTEGER_FEATURES.get(disease_name, set())
+            and not numeric_value.is_integer()
+        ):
+            out_of_range.append(
+                f"{feature} must be an integer (got {value})"
+            )
+
     if out_of_range:
         raise ValueError("Invalid input values: " + "; ".join(out_of_range))
 
