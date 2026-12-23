@@ -20,3 +20,7 @@ Thumbs.db
 
 # IDE
 .vscode/
+*.zip
+*.bak
+ml_models/experiments/
+ml_models/importance_backup_*/

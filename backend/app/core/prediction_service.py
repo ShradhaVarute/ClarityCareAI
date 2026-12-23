@@ -1,4 +1,5 @@
-import joblib
+﻿import joblib
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from functools import lru_cache
@@ -8,13 +9,30 @@ from app.core.feature_bounds import FEATURE_BOUNDS, INTEGER_FEATURES
 
 @lru_cache(maxsize=None)
 def load_disease_artifacts(disease_name: str):
-    """Loads and caches a disease's model/scaler/explainer/features — loaded once, reused across requests."""
+    """Loads and caches a disease's model/scaler/explainer/features â€” loaded once, reused across requests."""
+    import os
+
+    if disease_name == "stroke" and os.getenv("USE_EXPERIMENTAL_STROKE_MODEL") == "1":
+        candidate_dir = (
+            Path(__file__).resolve().parents[3]
+            / "ml_models" / "experiments" / "stroke_validated_candidate"
+        )
+        return {
+            "model": joblib.load(candidate_dir / "model.joblib"),
+            "imputer": joblib.load(candidate_dir / "imputer.joblib"),
+            "scaler": joblib.load(candidate_dir / "scaler.joblib"),
+            "explainer": joblib.load(candidate_dir / "explainer.joblib"),
+            "feature_names": joblib.load(candidate_dir / "feature_names.joblib"),
+            "experimental": True,
+        }
+
     paths = get_model_paths(disease_name)
     return {
         "model": joblib.load(paths["model"]),
         "scaler": joblib.load(paths["scaler"]),
         "explainer": joblib.load(paths["explainer"]),
         "feature_names": joblib.load(paths["feature_names"]),
+        "experimental": False,
     }
 
 
@@ -62,8 +80,11 @@ def run_prediction(disease_name: str, input_features: dict) -> dict:
         raise ValueError("Invalid input values: " + "; ".join(out_of_range))
 
     ordered_values = pd.DataFrame([[input_features[f] for f in feature_names]], columns=feature_names)
-    scaled = artifacts["scaler"].transform(ordered_values)
+    model_values = ordered_values
+    if artifacts.get("experimental"):
+        model_values = artifacts["imputer"].transform(model_values)
 
+    scaled = artifacts["scaler"].transform(model_values)
     raw_proba = artifacts["model"].predict_proba(scaled)[0][1]
 
     shap_values = artifacts["explainer"].shap_values(scaled)
@@ -76,13 +97,18 @@ def run_prediction(disease_name: str, input_features: dict) -> dict:
     values_for_positive_class = np.asarray(values_for_positive_class).flatten()
 
     if disease_name == "breast_cancer":
-        # sklearn encodes class 1 = benign here — invert everything so
+        # sklearn encodes class 1 = benign here â€” invert everything so
         # "1" consistently means "condition present" across all diseases
         prediction = int(raw_proba < 0.5)
         confidence = 1 - raw_proba
         values_for_positive_class = -values_for_positive_class
     else:
-        prediction = int(raw_proba >= 0.5)
+        threshold = (
+            0.15
+            if artifacts.get("experimental") and disease_name == "stroke"
+            else 0.5
+        )
+        prediction = int(raw_proba >= threshold)
         confidence = raw_proba
 
     explanation = sorted(
@@ -99,3 +125,4 @@ def run_prediction(disease_name: str, input_features: dict) -> dict:
         "confidence": float(confidence),
         "explanation": explanation,
     }
+
